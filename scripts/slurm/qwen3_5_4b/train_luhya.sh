@@ -11,7 +11,7 @@
 set -euo pipefail
 
 cd /home/mila/a/ahomagnr/MT_Project
-source MT_Project/bin/activate
+source /network/scratch/a/ahomagnr/MT_Project/MT_Project/bin/activate
 
 export LD_LIBRARY_PATH="/cvmfs/ai.mila.quebec/apps/x86_64/debian/anaconda/3/lib:${LD_LIBRARY_PATH:-}"
 
@@ -23,4 +23,4 @@ export TOKENIZERS_PARALLELISM=false
 python -m src.training.train \
     --config configs/models/qwen3_5_4b_lora.yaml \
     --language luhya \
-    --output_dir /network/scratch/a/ahomagnr/MT_Project/outputs/qwen3_5_4b/luhya
+    --output_dir /network/scratch/a/ahomagnr/MT_Project/outputs_lora_2epochs/qwen3_5_4b/luhya

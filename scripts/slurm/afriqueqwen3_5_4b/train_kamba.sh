@@ -23,4 +23,4 @@ export TOKENIZERS_PARALLELISM=false
 python -m src.training.train \
     --config configs/models/afriqueqwen3_5_4b_lora.yaml \
     --language kamba \
-    --output_dir /network/scratch/a/ahomagnr/MT_Project/outputs/afriqueqwen3_5_4b/kamba
+    --output_dir /network/scratch/a/ahomagnr/MT_Project/outputs_lora_2epochs/afriqueqwen3_5_4b/kamba

@@ -439,6 +439,7 @@ def main():
 
     try:
         train_result = trainer.train(resume_from_checkpoint=resume_checkpoint)
+
     finally:
         monitor.stop(
             output_dir=output_dir,

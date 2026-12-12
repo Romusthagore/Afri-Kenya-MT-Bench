@@ -23,4 +23,4 @@ export TOKENIZERS_PARALLELISM=false
 python -m src.training.train \
     --config configs/models/gemma4_e4b_lora.yaml \
     --language kamba \
-    --output_dir /network/scratch/a/ahomagnr/MT_Project/outputs/gemma4_e4b/kamba
+    --output_dir /network/scratch/a/ahomagnr/MT_Project/outputs_lora_2epochs/gemma4_e4b/kamba

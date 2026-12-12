@@ -23,4 +23,4 @@ export TOKENIZERS_PARALLELISM=false
 python -m src.training.train \
     --config configs/models/qwen3_5_4b_lora.yaml \
     --language somali \
-    --output_dir /network/scratch/a/ahomagnr/MT_Project/outputs/qwen3_5_4b/somali
+    --output_dir /network/scratch/a/ahomagnr/MT_Project/outputs_lora_2epochs/qwen3_5_4b/somali

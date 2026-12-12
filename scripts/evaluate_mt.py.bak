@@ -1,0 +1,97 @@
+import argparse
+import json
+from pathlib import Path
+
+import torch
+from tqdm.auto import tqdm
+
+from src.data.preprocessing import prepare_translation_examples
+from src.data.tokenization import tokenize_translation
+from src.evaluation.generate import load_translation_model, generate_translation
+from src.evaluation.metrics import compute_translation_metrics
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--config", required=True)
+    parser.add_argument("--adapter", required=True)
+    parser.add_argument("--language", default="luhya")
+    parser.add_argument("--dataset", default="data_construction/processed/multilingual/validation.jsonl")
+    parser.add_argument("--output", required=True)
+    parser.add_argument("--max_samples", type=int, default=0)
+    parser.add_argument("--max_length", type=int, default=512)
+    args = parser.parse_args()
+
+    examples = prepare_translation_examples(args.dataset, args.language)
+    model, tokenizer = load_translation_model(args.config, args.adapter)
+
+    # Reproduire la sélection des paires de validation de train.py.
+    selected = []
+    for i in range(0, len(examples), 2):
+        pair = examples[i:i + 2]
+        if len(pair) != 2:
+            continue
+        try:
+            for example in pair:
+                tokenize_translation(example, tokenizer, max_length=args.max_length)
+        except ValueError as error:
+            if "Sequence too long" not in str(error):
+                raise
+            continue
+        selected.extend(pair)
+
+    if args.max_samples:
+        selected = selected[:args.max_samples]
+
+    if not selected:
+        raise RuntimeError("No evaluation examples")
+
+    output = Path(args.output)
+    output.mkdir(parents=True, exist_ok=True)
+
+    results = []
+    for example in tqdm(selected, desc="Generating translations"):
+        prediction = generate_translation(
+            model, tokenizer,
+            example["instruction"], example["input"],
+            max_new_tokens=128,
+        )
+        results.append({
+            "id": example["id"],
+            "source_lang": example["source_lang"],
+            "target_lang": example["target_lang"],
+            "source": example["input"],
+            "reference": example["output"],
+            "prediction": prediction,
+        })
+
+    with (output / "predictions.jsonl").open("w", encoding="utf-8") as f:
+        for row in results:
+            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+    scores = {}
+    for direction in [f"english_to_{args.language}", f"{args.language}_to_english"]:
+        source, target = direction.split("_to_")
+        subset = [
+            row for row in results
+            if row["source_lang"] == source and row["target_lang"] == target
+        ]
+        if subset:
+            scores[direction] = compute_translation_metrics(
+                [row["prediction"] for row in subset],
+                [row["reference"] for row in subset],
+            )
+
+    scores["overall"] = compute_translation_metrics(
+        [row["prediction"] for row in results],
+        [row["reference"] for row in results],
+    )
+
+    with (output / "metrics.json").open("w", encoding="utf-8") as f:
+        json.dump(scores, f, ensure_ascii=False, indent=2)
+
+    print(json.dumps(scores, indent=2, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()
